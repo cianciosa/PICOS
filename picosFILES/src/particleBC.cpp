@@ -27,27 +27,14 @@ void particleBC_TYP::checkBoundaryAndFlag(const params_TYP &params,const CS_TYP 
             for(int ii=0; ii<iie; ii++)
             {
                 // left boundary:
-                if (ion.X_p(ii) <= params.geometry.LX_min)
-                {
-                    // Particle flag:
-                    ion.f1(ii) = 1;
+                // Particle flag:
+                ion.f1(ii) = ion.X_p(ii) <= params.geometry.LX_min;
+                ion.f2(ii) = ion.X_p(ii) >= params.geometry.LX_max;
 
-                    // Particle kinetic energy:
-                    const double KE = 0.5*Ma*dot(ion.V_p.row(ii), ion.V_p.row(ii));
-                    ion.dE1(ii) = KE;
-                }
-
-                // Right boundary:
-                if (ion.X_p(ii) >= params.geometry.LX_max)
-                {
-                    // Particle flag:
-                    ion.f2(ii) = 1;
-
-                    // Particle kinetic energy:
-                    const double KE = 0.5*Ma*dot(ion.V_p.row(ii), ion.V_p.row(ii));
-                    ion.dE2(ii) = KE;
-
-                }
+                // Particle kinetic energy:
+                const double KE = 0.5*Ma*dot(ion.V_p.row(ii), ion.V_p.row(ii));
+                ion.dE1(ii) = ion.f1(ii)*KE;
+                ion.dE2(ii) = ion.f1(ii)*KE;
             } // Particle loop
 
         } // species loop
@@ -139,27 +126,16 @@ void particleBC_TYP::getFluxesAcrossBoundaries(const params_TYP &params, const C
             #pragma omp parallel for default(none) shared(params, ion, NCP, iie) reduction(sum:dot_)
             for(int ii=0; ii<iie; ii++)
             {
+                const double a_p = ion.a_p(ii);
+
+                // Accumulate fluxes:
                 // Boundary 1:
-                if ( ion.f1(ii) == 1 )
-                {
-                    const double a_p = ion.a_p(ii);
-
-                    // Accumulate fluxes:
-                    dot_.N1 += NCP*a_p;
-                    dot_.E1 += NCP*a_p*ion.dE1(ii);
-
-                }
+                dot_.N1 += NCP*ion.f1(ii)*a_p;
+                dot_.E1 += NCP*ion.f1(ii)*a_p*ion.dE1(ii);
 
                 // Boundary 2:
-                if ( ion.f2(ii) == 1 )
-                {
-                    const double a_p = ion.a_p(ii);
-
-                    // Accumulate fluxes:
-                    dot_.N2 += NCP*a_p;
-                    dot_.E2 += NCP*a_p*ion.dE2(ii);
-
-                } // if
+                dot_.N2 += NCP*ion.f2(ii)*a_p;
+                dot_.E2 += NCP*ion.f2(ii)*a_p*ion.dE2(ii);
 
             } // omp parallel for
 
