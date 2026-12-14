@@ -110,7 +110,7 @@ endfunction ()
 
 register_project (armadillo
                   ARMADILLO
-                  ${URL_PROTO}gitlab.com${URL_SEP}conradsnicta/armadillo-code.git
+                  ${URL_PROTO}gitlab.com${URL_SEP}armadillo-lib/armadillo-code.git
                   15.2.x
 )
 add_dependencies (armadillo pull_armadillo)
